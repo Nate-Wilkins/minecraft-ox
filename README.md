@@ -14,15 +14,18 @@ With a specific purpose for every 4bits.
 - opcode   :: type of operation to perform
 - operands :: arguments to pass to operation
 
+```
 ======================================
 | [          Instruction           ] |
 |            [      Operands       ] |
 | [ Opcode ] [ R1 ]  [ R2 ]   [ W  ] |
 |  0000       0000    0000     0000  |
 ======================================
+```
 
 ## Instruction Codes
 
+```
 ==================================================================================================================================================
 | [ Mnemonic ] | [ Description ] | [ Opcode ] | [         Operands         ] | [ Flags ] | [                    Pseudocode                     ] |
 |------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -43,9 +46,11 @@ With a specific purpose for every 4bits.
 |  LOD         |  Memory Load    |  1110      |  REG A  |  REG B  |  Offset  |  No       | Mem[A + Offset]    -> B                               |
 |  STR         |  Memory Store   |  1111      |  REG A  |  REG B  |  Offset  |  No       | B                  -> Mem[A + Offset]                 |
 ==================================================================================================================================================
+```
 
 ## Pseudo Instructions
 
+```
 ======================================================================================
 | [ Mnemonic ] | [ Description ] | [ Notation ] | [ Resolution ] | [  Pseudocode  ]  |
 |------------------------------------------------------------------------------------|
@@ -57,9 +62,11 @@ With a specific purpose for every 4bits.
 |  NOT         |  Bitwise NOT    |  NOT A C     |  NOR A R0 C    | !A     -> C       |
 |  NEG         |  Negate         |  NEG A C     |  SUB R0 A C    | 0 - A  -> C       |  
 ======================================================================================
+```
 
 ## CMP Conditions
 
+```
 ===========================================================
 | [ Mnemonic ] | [ Code ] | [        Description        ] |
 |---------------------------------------------------------|
@@ -68,30 +75,38 @@ With a specific purpose for every 4bits.
 |  GE          | 10       | Greater Than or Equal (C==1)  |
 |  LT          | 11       | Less Than (C==0)              |
 ===========================================================
+```
 
 ### Examples
 
-- // Add Two Numbers
-  REG1 (0001) = 5
-  REG2 (0010) = 2
-  REG3 (0011) = 0
-  Execute Instruction (0010_0001_0010_0011) (ADD REG1 REG2 REG3)
-  REG1 (0001) = 5
-  REG2 (0010) = 2
-  REG3 (0011) = 7
+__Add Two Numbers__
+```
+REG1 (0001) = 5
+REG2 (0010) = 2
+REG3 (0011) = 0
+Execute Instruction (0010_0001_0010_0011) (ADD REG1 REG2 REG3)
+REG1 (0001) = 5
+REG2 (0010) = 2
+REG3 (0011) = 7
+``` 
+
+__Jump__
+```
+REG1 (0001) = 5
+REG2 (0010) = 2
+Execute Instruction (1010_xx_0000000111) (JMP 7) (Jump to Address 7)
+```
   
-- // Jump
-  REG1 (0001) = 5
-  REG2 (0010) = 2
-  Execute Instruction (1010_xx_0000000111) (JMP 7) (Jump to Address 7)
-  
-- // Branch 
-  REG1 (0001) = 5
-  REG2 (0010) = 2
-  Execute Instruction (1011_00_0000000111) (BRH zero 7) (Branch to Address 7)
+__Branch__
+```
+REG1 (0001) = 5
+REG2 (0010) = 2
+Execute Instruction (1011_00_0000000111) (BRH zero 7) (Branch to Address 7)
+```
 
 ## I/O
 
+```
 =================================================================================================================================================================================
 | [     Device     ] | [ Memory Address ] | [ Functionality ] | [        Name          ] | [           Holds           ] | [     On Store (Write)    ] | [   On Load (Read)   ] |
 |-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -112,9 +127,11 @@ With a specific purpose for every 4bits.
 |  RNG               |  254               |  Load Only        |  RNG                     |  Random 8 Bit Number          |  Load Random 8 Bit Number   |                        |
 |  Controller        |  255               |  Load Only        |  Controller Input        |  Controller Info              |                             | Load Controller Info   |
 =================================================================================================================================================================================
+```
 
 ## Controller Input
 
+```
 =====================================
 | [       Name        ] | [  Bit  ] | 
 |-----------------------------------|
@@ -127,6 +144,7 @@ With a specific purpose for every 4bits.
 |  Down button pressed  |  1        |
 |  Left button pressed  |  0        |
 =====================================
+```
 
 ## External Resources
 
