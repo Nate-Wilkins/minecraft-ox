@@ -430,7 +430,6 @@ HLT
     LDI r15 POINTER_START_SNAKE_BUFFER_Y
     ADD r2 r15 r14
     LOD r14 r14
-
     LDI r15 pixel_x
     STR r15 r13
     LDI r15 pixel_y
