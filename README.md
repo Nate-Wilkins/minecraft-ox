@@ -121,8 +121,8 @@ Execute Instruction (1011_00_0000000111) (BRH zero 7) (Branch to Address 7)
 |                    |  248               |  Store Only       |  Flush Character Buffer  |                               |  Flush Character Buffer     |                        |
 |                    |  249               |  Store Only       |  Clear Character Buffer  |                               |  Clear Character Buffer     |                        |
 |  Number Display    |  250               |  Store Only       |  Show Number             |  Number                       |  Show Number Display	       |                        |
-|                    |  251               |  Store Only       |  Clear Number	           |                               |  Clear Number Display       |                        |
-|                    |  252               |  Store Only       |  Signed Mode	           |                               |  Signed Number   (-128 128) |                        |	
+|                    |  251               |  Store Only       |  Clear Number	         |                               |  Clear Number Display       |                        |
+|                    |  252               |  Store Only       |  Signed Mode	         |                               |  Signed Number   (-128 128) |                        |	
 |                    |  253               |  Store Only       |  Unsigned Mode           |                               |  Unsigned Number (256)      |                        |	
 |  RNG               |  254               |  Load Only        |  RNG                     |  Random 8 Bit Number          |  Load Random 8 Bit Number   |                        |
 |  Controller        |  255               |  Load Only        |  Controller Input        |  Controller Info              |                             | Load Controller Info   |
