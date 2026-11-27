@@ -168,8 +168,8 @@ HLT
     
     // >>>>> Move :: UP
     LDI r15 ENUM_MOVEMENT_DIRECTION_UP
-	CMP r3 r15
-	BRH ne .skip_move_up
+    CMP r3 r15
+    BRH ne .skip_move_up
         INC r8
     .skip_move_up
     
@@ -252,10 +252,10 @@ HLT
         LDI r15 0b00011111
         AND r5 r15 r5
     // Occupied?
-	LDI r15 pixel_x
-	STR r15 r4 
-	LDI r15 pixel_y
-	STR r15 r5
+    LDI r15 pixel_x
+    STR r15 r4 
+    LDI r15 pixel_y
+    STR r15 r5
     LDI r15 load_pixel
     LOD r15 r14
     CMP r14 r0
@@ -341,10 +341,10 @@ HLT
     .skip_eat_apple
     RET
 .has_crashed
-	LDI r15 pixel_x
-	STR r15 r7 
-	LDI r15 pixel_y
-	STR r15 r8
+    LDI r15 pixel_x
+    STR r15 r7 
+    LDI r15 pixel_y
+    STR r15 r8
     LDI r15 load_pixel
     LOD r15 r14
     CMP r14 r0
@@ -389,37 +389,37 @@ HLT
         CMP r14 r0
         BRH ne .graphics_draw_border_row
     LDI r15 buffer_screen
-    STR r15 r0	
+    STR r15 r0
     RET
 .graphics_draw_apple
-	LDI r15 pixel_x
-	STR r15 r4 
-	LDI r15 pixel_y
-	STR r15 r5
-	LDI r15 draw_pixel
-	STR r15 r0
-	LDI r15 buffer_screen
-	STR r15 r0	
+    LDI r15 pixel_x
+    STR r15 r4 
+    LDI r15 pixel_y
+    STR r15 r5
+    LDI r15 draw_pixel
+    STR r15 r0
+    LDI r15 buffer_screen
+    STR r15 r0
     RET
 .graphics_erase_apple
-   LDI r15 pixel_x
-   STR r15 r4 
-   LDI r15 pixel_y
-   STR r15 r5
-   LDI r15 clear_pixel
-   STR r15 r0
-   LDI r15 buffer_screen
-   STR r15 r0
-   RET
+    LDI r15 pixel_x
+    STR r15 r4 
+    LDI r15 pixel_y
+    STR r15 r5
+    LDI r15 clear_pixel
+    STR r15 r0
+    LDI r15 buffer_screen
+    STR r15 r0
+    RET
 .graphics_draw_head
-	LDI r15 pixel_x
-	STR r15 r7 
-	LDI r15 pixel_y
-	STR r15 r8
-	LDI r15 draw_pixel
-	STR r15 r0
-	LDI r15 buffer_screen
-	STR r15 r0	
+    LDI r15 pixel_x
+    STR r15 r7 
+    LDI r15 pixel_y
+    STR r15 r8
+    LDI r15 draw_pixel
+    STR r15 r0
+    LDI r15 buffer_screen
+    STR r15 r0
     RET
 .graphics_erase_tail
     // Load X
@@ -431,12 +431,12 @@ HLT
     ADD r2 r15 r14
     LOD r14 r14
 
-	LDI r15 pixel_x
-	STR r15 r13
-	LDI r15 pixel_y
-	STR r15 r14
-	LDI r15 clear_pixel
-	STR r15 r0
+    LDI r15 pixel_x
+    STR r15 r13
+    LDI r15 pixel_y
+    STR r15 r14
+    LDI r15 clear_pixel
+    STR r15 r0
     LDI r15 buffer_screen
     STR r15 r0
     RET
