@@ -31,16 +31,17 @@
 // >>>>>>>>>>>>>>>> Execution <<<<<<<<<<<<<<<<
 //
 // 1. Setup Game
-//    - Draw Board Border
 //    - Assign Initial Data
+//    - Draw Board Border
+//    - Draw Snake
 // 2. Game Loop
 // 3. Poll Game Input                       => Movment
 // 3. Check Next Move (Head + Movement)
 //    If Next Move is backwards ignore it.
 //    1. If Apple                           => Grow
 //    2. If Empty        (Not Occupied)     => Move
-//    3. If Board Border (Occupied)         => Crashed => Game Over   
-//    4. If Self         (Occupied)         => Crashed => Game Over
+//    3. If Board Border (Occupied)         => Crashed => Game Over => Lose   
+//    4. If Self         (Occupied)         => Crashed => Game Over => Lose
 // - [Grow] 
 //   1. Move Head Pointer Forward (Wraps)
 //   2. Assign New Position to Head Pointer 
@@ -51,12 +52,12 @@
 //   2. Assign New Position to Head Pointer
 //   3. Erase Pixel of Tail Pointer
 //   4. Move Tail Pointer Forward (Wraps)
-// 4. If Head Pointer Equals Tail Pointer   => Win!
+// 4. If Head Pointer Equals Tail Pointer   => Game Over => Win!
 // 5. Draw Head Pointer
 // 6. Goto (Game Loop)
-// - [Game Over] 
+// - [Game Over :: Lose] 
 //   1. End Program
-// - [Win]
+// - [Game Over :: Win]
 //   1. End Program
 //
 // Example:
