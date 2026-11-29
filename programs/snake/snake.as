@@ -33,6 +33,7 @@
 // 1. Setup Game
 //    - Assign Initial Data
 //    - Draw Board Border
+//    - Draw Apple
 //    - Draw Snake
 // 2. Game Loop
 // 3. Poll Game Input                       => Movment
