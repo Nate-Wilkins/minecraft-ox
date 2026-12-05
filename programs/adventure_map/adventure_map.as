@@ -4,9 +4,10 @@
 // Description: Walk around a large generated map and collect gold coins.
 //
 // Features
-// - Map    :: Border | Obstacles | Coins | Screens
+// - Map    :: Border | Obstacles | Coins | Screens | Seams
 // - Player :: Walk | Blink | Collect
 // - Score  :: Coin => Number Display
+// - Rate   :: Tick Counter => Blink | Move
 //
 // // // // // // // // // // // // // //
 //
@@ -20,15 +21,22 @@
 // Size                          :: (256 x 256) = 8 x 8 Screens
 // Cells                         :: (2 x 2) Pixels => (128 x 128) Cells
 // Border                        :: Cell 0 and Cell 127 => Wall
+// Seam                          :: Cells on the edge of a Screen (Index 0 and 15 of 16)
+//                                  A Wall on a Seam is drawn on Both Screens
 // Spawn                         :: Cells 63 - 66 are always Open (Player at 128, 128)
 // Wall Block                    :: 2 x 2 Pixels (Looks like a Rock)
 // Coin                          :: 1 Pixel at the Bottom Left of a Cell
-// Player                        :: 1 Pixel (Blinks)
+// Player                        :: 1 Pixel (Solid while Walking, Blinks when Still)
 //
 // __Player__
 // r14, r13                      :: World Location (x, y)
 // r12                           :: Score (0 - 255)
 // r11                           :: Map Seed (Random each Run)
+//
+// __Rate__
+// r9                            :: Tick Counter (Wraps at 256, Reset on every Step)
+// Blink                         :: Every 32 Ticks (Mask 31)
+// Move                          :: Every 8 Ticks  (Mask 7)
 //
 // __Collected__
 // r10                           :: Pointer => End of the Collected List
@@ -39,7 +47,8 @@
 // r7, r8                        :: Cell => World Location (x, y)
 // r1, r2                        :: Cell => Index (x, y)
 // r3                            :: Cell Type => 0 Open | 1 Wall | 2 Coin
-// r4, r5, r6                    :: Temporary
+// r6                            :: Cell Type so far (Seam Check)
+// r4, r5                        :: Temporary
 //
 // __Controller__
 // Up (W) 8 | Right (D) 4 | Down (S) 2 | Left (A) 1
@@ -52,20 +61,32 @@
 //    - Assign Initial Data
 //    - Assign a Random Seed
 //    - Draw the Screen the Player is on
+//    - Draw the Player
 // 2. Game Loop
-// 3. Blink the Player Pixel and Flush
-// 4. Poll Game Input                       => Next Location
-// 5. Check Next Location
+// 3. Increase the Tick Counter
+// 4. Every 32 Ticks                        => Blink the Player and Flush
+// 5. Every 8 Ticks                         => Move (Otherwise Goto (Game Loop))
+// 6. Poll Game Input                       => Next Location
+// 7. Check Next Location
 //    1. If Wall (Border, Obstacle)         => Stay
 //    2. If Coin not yet Collected          => Collect
-// 6. Move the Player
-// 7. If the Player Entered a new Screen    => Draw Screen
-// 8. Goto (Game Loop)
+// 8. Move the Player
+// 9. If the Player Entered a new Screen    => Draw Screen
+// 10. Show the Player (Solid) and Restart the Tick Counter
+// 11. Goto (Game Loop)
 // - [Cell]
-//   1. Border and Spawn are decided first
-//   2. Else Hash (Cell Index + Seed)
-//   3. Low 4 Bits < 3                      => Wall
-//   4. High 4 Bits == 0                    => Coin
+//   1. Hash the Cell (Border and Spawn are decided first)
+//      Low 4 Bits < 3 => Wall | High 4 Bits == 0 => Coin
+//   2. If the Cell is not a Wall and sits on a Seam
+//      => Hash the Cells on the other Side
+//   3. If any of them is a Wall => The Cell is a Wall too
+// - [Seam]
+//   1. Edge in X  => Mirror X (Index 15 <=> 16, 31 <=> 32, ...)
+//   2. Edge in Y  => Mirror Y
+//   3. Corner     => Mirror X, Mirror Y and the Diagonal
+//   4. Every Cell of the Group gets the same Answer
+//      so both Screens draw the Wall and the Player is never
+//      stopped by something that cannot be seen
 // - [Collect]
 //   1. Increase Score and Show it
 //   2. Add the Coin Location to the Collected List
@@ -73,11 +94,20 @@
 //   1. Clear Screen Buffer
 //   2. For each Cell of the Screen, Draw a Wall Block or a Coin
 //      (Coins in the Collected List are Skipped)
+// - [Draw Player]
+//   1. Draw or Clear the Player Pixel (Blink State)
+//   2. Flush Screen Buffer
+// - [Blink]
+//   1. A Step sets the Blink State to Visible and restarts the Tick Counter
+//   2. The Player stays Solid while Walking
+//   3. 32 Ticks after the last Step the Player starts Blinking
 //
 // Example:
 //     Player:     (31, 5) => Screen (0, 0)
 //     Move Right: (32, 5) => Screen (1, 0) => Draw Screen
 //     Screen:     (x & 224, y & 224) is the Bottom Left of the Screen
+//     Seam:       Cell 16 is a Wall => Cell 15 is drawn as a Wall as well
+//     Result:     The Wall is visible on both sides of the Border
 //
 // // // // // // // // // // // // // //
 
@@ -95,35 +125,37 @@ LDI r14 128
 LDI r13 128
 LDI r12 0
 LDI r10 8          // collected list is empty (starts at address 8)
+LDI r9 0           // tick counter
 STR r0 r0 0        // blink state
 STR r0 r12 -6      // show number (250)
 
 // >>>>> Map
 //
 CAL .draw_room
+CAL .show_player
 
 // >>>>>>>>>>>>>>>> Game <<<<<<<<<<<<<<<<
 //
 .loop
-    // >>>>> Blink
+    INC r9                 // tick
+
+    // >>>>> Blink :: every 32 ticks
     //
-    LOD r0 r1 0        // blink state
-    LDI r2 1
-    XOR r1 r2 r1
-    STR r0 r1 0
-    LDI r2 31
-    AND r14 r2 r3      // screen x
-    AND r13 r2 r4      // screen y
-    STR r15 r3 0       // pixel X (240)
-    STR r15 r4 1       // pixel Y (241)
-    CMP r1 r0
-    BRH EQ .blink_off
-        STR r15 r0 2       // write pixel (242)
-        JMP .blink_flush
-    .blink_off
-        STR r15 r0 3       // clear pixel (243)
-    .blink_flush
-    STR r15 r0 5       // flush screen buffer (245)
+    LDI r4 31
+    AND r9 r4 r4
+    BRH NE .skip_blink
+        LOD r0 r1 0            // blink state
+        LDI r2 1
+        XOR r1 r2 r1
+        STR r0 r1 0
+        CAL .show_player
+    .skip_blink
+
+    // >>>>> Rate :: move every 8 ticks
+    //
+    LDI r4 7
+    AND r9 r4 r4
+    BRH NE .loop
 
     // >>>>> Input
     //
@@ -205,10 +237,36 @@ CAL .draw_room
         AND r5 r4 r5
         BRH NE .new_room
         AND r6 r4 r6
-        BRH EQ .loop
+        BRH EQ .moved
         .new_room
             CAL .draw_room
+        .moved
+            LDI r1 1
+            STR r0 r1 0            // player is visible after a step
+            LDI r9 0               // restart the tick, so blinking only starts once you stop
+            CAL .show_player
             JMP .loop
+
+// >>>>>>>>>>>>>>>> Graphics <<<<<<<<<<<<<<<<
+//
+// Draw or clear the player pixel for the current blink state, then flush
+// Clobbers r1 - r4
+.show_player
+    LOD r0 r1 0            // blink state
+    LDI r2 31
+    AND r14 r2 r3          // screen x
+    AND r13 r2 r4          // screen y
+    STR r15 r3 0           // pixel X (240)
+    STR r15 r4 1           // pixel Y (241)
+    CMP r1 r0
+    BRH EQ .player_off
+        STR r15 r0 2           // write pixel (242)
+        JMP .player_flush
+    .player_off
+        STR r15 r0 3           // clear pixel (243)
+    .player_flush
+    STR r15 r0 5           // flush screen buffer (245)
+    RET
 
 // >>>>>>>>>>>>>>>> Map <<<<<<<<<<<<<<<<
 //
@@ -273,10 +331,112 @@ CAL .draw_room
         BRH NE .draw_row           // more rows on this screen
     RET
 
-// What is in a cell?
+// What is in a cell? (A Wall on a Seam counts for Both Sides)
 // r1, r2 = Cell Index (x, y), r3 = Type (0 Open, 1 Wall, 2 Coin)
-// Clobbers r1 - r6
+// Keeps r1, r2, Clobbers r3 - r6
 .cell
+    CAL .cell_raw
+    LDI r4 1
+    CMP r3 r4
+    BRH EQ .cell_end           // already a wall
+
+    // >>>>> Interior :: Most Cells are not on a Seam
+    //
+    LDI r4 14
+    MOV r1 r5
+    INC r5
+    AND r5 r4 r5
+    BRH EQ .cell_seam          // seam in x
+    MOV r2 r5
+    INC r5
+    AND r5 r4 r5
+    BRH EQ .cell_seam          // seam in y
+    RET
+
+    .cell_seam
+    MOV r3 r6                  // type so far
+
+    // >>>>> Seam :: X
+    //
+    CAL .edge_x
+    CMP r5 r0
+    BRH NE .cell_y             // not on a seam in x
+        CAL .mirror_x
+        CAL .probe             // other side in x
+        CAL .edge_y
+        CMP r5 r0
+        BRH NE .cell_x_back    // not a corner
+            CAL .mirror_y
+            CAL .probe         // diagonal
+            CAL .mirror_y
+        .cell_x_back
+        CAL .mirror_x
+
+    // >>>>> Seam :: Y
+    //
+    .cell_y
+    CAL .edge_y
+    CMP r5 r0
+    BRH NE .cell_result        // not on a seam in y
+        CAL .mirror_y
+        CAL .probe             // other side in y
+        CAL .mirror_y
+
+    .cell_result
+    MOV r6 r3
+    .cell_end
+    RET
+
+// Is the Cell at (r1, r2) a Wall? If so r6 = 1
+.probe
+    CAL .cell_raw
+    LDI r4 1
+    CMP r3 r4
+    BRH NE .probe_done
+        LDI r6 1
+    .probe_done
+    RET
+
+// Is the Cell on the edge of a Screen? (Index 0 or 15 of 16)
+// r5 = 0 if it is, Clobbers r4
+.edge_x
+    MOV r1 r5
+    INC r5
+    LDI r4 14
+    AND r5 r4 r5
+    RET
+.edge_y
+    MOV r2 r5
+    INC r5
+    LDI r4 14
+    AND r5 r4 r5
+    RET
+
+// Cell on the other side of the Seam (Index 15 <=> 16, 31 <=> 32, ...)
+// Mirroring twice gives back the original
+.mirror_x
+    LDI r4 15
+    AND r1 r4 r4
+    BRH EQ .mirror_x_down
+        INC r1                 // index 15 => first Cell of the next Screen
+        RET
+    .mirror_x_down
+        DEC r1                 // index 0 => last Cell of the previous Screen
+        RET
+.mirror_y
+    LDI r4 15
+    AND r2 r4 r4
+    BRH EQ .mirror_y_down
+        INC r2
+        RET
+    .mirror_y_down
+        DEC r2
+        RET
+
+// The Cell on its own
+// r1, r2 = Cell Index (x, y), r3 = Type (0 Open, 1 Wall, 2 Coin)
+// Clobbers r3 - r5
+.cell_raw
     // >>>>> Border
     //
     CMP r1 r0
